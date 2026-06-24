@@ -3144,3 +3144,571 @@ MainTab:AddTextBox({
     false,
     function(txt) print("Lệnh:", txt) end
 })
+-- ==============================================
+-- PHẦN 1: TẢI VÀ KHỞI TẠO UI
+-- ==============================================
+
+-- Lưu ý: Đoạn code UI (từ file ui pmt.txt) phải được chạy trước
+-- Sau đó mới sử dụng các lệnh bên dưới
+
+-- ==============================================
+-- TẠO CỬA SỔ CHÍNH
+-- ==============================================
+
+local Window = _PMT:MakeWindow({
+    "PMT Hub",              -- Tiêu đề chính
+    "v2.0 Pro",             -- Subtitle
+    "PMT_Flags.json"        -- File lưu flags (tự động tạo)
+})
+
+-- ==============================================
+-- TẠO CÁC TAB
+-- ==============================================
+
+local HomeTab = Window:MakeTab({"TRANG CHỦ", "home"})
+local SettingsTab = Window:MakeTab({"CÀI ĐẶT", "settings"})
+local GameTab = Window:MakeTab({"GAME", "game"})
+local InfoTab = Window:MakeTab({"THÔNG TIN", "info"})
+local AdminTab = Window:MakeTab({"ADMIN", "shield"})
+
+-- ==============================================
+-- PHẦN 2: NỘI DUNG CÁC TAB
+-- ==============================================
+
+-- ==========================================
+-- TAB: TRANG CHỦ
+-- ==========================================
+
+-- Section: Thông tin cơ bản
+HomeTab:AddSection("Thông tin người dùng")
+
+-- Paragraph hiển thị thông tin
+local UserInfo = HomeTab:AddParagraph({
+    "Thông tin",
+    "👤 Tên: " .. game.Players.LocalPlayer.Name .. "\n" ..
+    "🆔 UserID: " .. game.Players.LocalPlayer.UserId .. "\n" ..
+    "📊 Ping: " .. math.floor(game.Stats.Network.ServerStatsItem.DataPing:GetValue()) .. "ms"
+})
+
+-- Section: Điều khiển
+HomeTab:AddSection("Điều khiển")
+
+-- Nút thông báo
+HomeTab:AddButton({
+    "Hiển thị thông báo",
+    function()
+        _PMT.Notify("3", "Thông báo", "Chào mừng bạn đến với PMT Hub!", "10709751939")
+    end
+})
+
+-- Nút dialog
+HomeTab:AddButton({
+    "Mở Dialog",
+    function()
+        Window:Dialog({
+            "Xác nhận",
+            "Bạn có muốn thoát game không?",
+            {
+                {"Thoát", function()
+                    game:Shutdown()
+                end},
+                {"Hủy", function()
+                    _PMT.Notify("2", "Đã hủy", "Thao tác đã được hủy", "10709751939")
+                end}
+            }
+        })
+    end
+})
+
+-- Toggle
+local AutoToggle = HomeTab:AddToggle({
+    "Chế độ tự động",
+    "Bật/tắt chế độ tự động",
+    false,
+    function(v)
+        print("Auto mode:", v)
+        _PMT.Notify("2", "Auto Mode", v and "Đã BẬT" or "Đã TẮT", "10709751939")
+    end,
+    "AutoModeFlag"
+})
+
+-- ==========================================
+-- TAB: CÀI ĐẶT
+-- ==========================================
+
+SettingsTab:AddSection("Cài đặt chung")
+
+-- Dropdown chọn theme
+local ThemeDropdown = SettingsTab:AddDropdown({
+    "Chọn Theme",
+    "Thay đổi màu sắc giao diện",
+    {"Tối", "Sáng", "Xanh", "Tím", "Hồng"},
+    "Tối",
+    function(v)
+        print("Theme selected:", v)
+        if v == "Tối" then
+            _PMT:SetTheme("PMTLib_Theme")
+        end
+    end,
+    "ThemeFlag"
+})
+
+-- Dropdown ngôn ngữ
+SettingsTab:AddDropdown({
+    "Ngôn ngữ",
+    "Chọn ngôn ngữ hiển thị",
+    {"Tiếng Việt", "English", "中文", "日本語"},
+    "Tiếng Việt",
+    function(v)
+        _PMT.Notify("2", "Ngôn ngữ", "Đã chọn: " .. v, "10709751939")
+    end
+})
+
+SettingsTab:AddSection("Âm thanh & Hiệu ứng")
+
+-- Slider âm lượng
+local VolumeSlider = SettingsTab:AddSlider({
+    "Âm lượng",
+    "Điều chỉnh âm lượng tổng thể",
+    0, 100, 5, 75,
+    function(v)
+        print("Volume:", v)
+        -- Cập nhật âm lượng game nếu có
+    end,
+    "VolumeFlag"
+})
+
+-- Slider độ nhạy
+SettingsTab:AddSlider({
+    "Độ nhạy chuột",
+    "Điều chỉnh độ nhạy",
+    1, 20, 1, 10,
+    function(v)
+        print("Sensitivity:", v)
+    end,
+    "SensitivityFlag"
+})
+
+-- Toggle âm thanh
+SettingsTab:AddToggle({
+    "Bật âm thanh",
+    "Bật/tắt âm thanh trong game",
+    true,
+    function(v)
+        print("Sound:", v)
+    end,
+    "SoundFlag"
+})
+
+SettingsTab:AddSection("Lưu trữ")
+
+-- Toggle tự động lưu
+SettingsTab:AddToggle({
+    "Tự động lưu",
+    "Tự động lưu cài đặt vào file",
+    true,
+    function(v)
+        print("Auto Save:", v)
+        if v then
+            _PMT.Notify("2", "Lưu", "Đã bật tự động lưu", "10709751939")
+        end
+    end,
+    "AutoSaveFlag"
+})
+
+-- TextBox nhập tên file lưu
+SettingsTab:AddTextBox({
+    "Tên file lưu",
+    "Nhập tên file để lưu cài đặt",
+    "config.json",
+    false,
+    function(txt)
+        print("Save file:", txt)
+    end
+})
+
+-- ==========================================
+-- TAB: GAME
+-- ==========================================
+
+GameTab:AddSection("Tính năng game")
+
+-- Toggle
+GameTab:AddToggle({
+    "Fly Mode",
+    "Bật/tắt chế độ bay",
+    false,
+    function(v)
+        print("Fly Mode:", v)
+        if v then
+            -- Code bật fly
+            _PMT.Notify("2", "Fly", "Đã bật chế độ bay", "10709751939")
+        else
+            -- Code tắt fly
+            _PMT.Notify("2", "Fly", "Đã tắt chế độ bay", "10709751939")
+        end
+    end,
+    "FlyFlag"
+})
+
+GameTab:AddToggle({
+    "WalkSpeed",
+    "Tăng tốc độ di chuyển",
+    false,
+    function(v)
+        if v then
+            game.Players.LocalPlayer.Character.Humanoid.WalkSpeed = 50
+        else
+            game.Players.LocalPlayer.Character.Humanoid.WalkSpeed = 16
+        end
+    end,
+    "SpeedFlag"
+})
+
+GameTab:AddToggle({
+    "JumpPower",
+    "Tăng sức bật nhảy",
+    false,
+    function(v)
+        if v then
+            game.Players.LocalPlayer.Character.Humanoid.JumpPower = 100
+        else
+            game.Players.LocalPlayer.Character.Humanoid.JumpPower = 50
+        end
+    end,
+    "JumpFlag"
+})
+
+-- Section: Teleport
+GameTab:AddSection("Teleport")
+
+-- Dropdown teleport
+local TeleportDropdown = GameTab:AddDropdown({
+    "Teleport đến",
+    "Chọn vị trí cần teleport",
+    {"Spawn", "Hub", "VIP Area", "Farm Zone", "Boss"},
+    "Spawn",
+    function(v)
+        print("Teleport to:", v)
+        _PMT.Notify("2", "Teleport", "Đang di chuyển đến " .. v, "10709751939")
+        -- Code teleport
+    end
+})
+
+-- Button teleport
+GameTab:AddButton({
+    "Teleport đến điểm hiện tại",
+    function()
+        local char = game.Players.LocalPlayer.Character
+        if char and char:FindFirstChild("HumanoidRootPart") then
+            local pos = char.HumanoidRootPart.Position
+            _PMT.Notify("2", "Teleport", "Đã lưu vị trí: " .. tostring(pos), "10709751939")
+        end
+    end
+})
+
+-- Section: Auto Farm
+GameTab:AddSection("Auto Farm")
+
+-- Toggle Auto Farm
+GameTab:AddToggle({
+    "Auto Farm",
+    "Tự động farm quái",
+    false,
+    function(v)
+        print("Auto Farm:", v)
+        if v then
+            _PMT.Notify("2", "Auto Farm", "Đã bật tự động farm", "10709751939")
+        else
+            _PMT.Notify("2", "Auto Farm", "Đã tắt tự động farm", "10709751939")
+        end
+    end,
+    "FarmFlag"
+})
+
+-- Dropdown chọn map farm
+GameTab:AddDropdown({
+    "Map Farm",
+    "Chọn map để farm",
+    {"Map 1", "Map 2", "Map 3", "Boss Map"},
+    "Map 1",
+    function(v)
+        print("Farm map:", v)
+    end
+})
+
+-- Slider tốc độ farm
+GameTab:AddSlider({
+    "Tốc độ farm",
+    "Điều chỉnh tốc độ farm",
+    1, 10, 1, 5,
+    function(v)
+        print("Farm speed:", v)
+    end,
+    "FarmSpeedFlag"
+})
+
+-- ==========================================
+-- TAB: THÔNG TIN
+-- ==========================================
+
+InfoTab:AddSection("Thông tin hệ thống")
+
+-- Paragraph thông tin
+InfoTab:AddParagraph({
+    "System Info",
+    "🖥️ OS: Windows 10\n" ..
+    "🎮 Roblox Version: " .. game.Version .. "\n" ..
+    "📦 Game: " .. game:GetService("MarketplaceService"):GetProductInfo(game.PlaceId).Name .. "\n" ..
+    "🆔 Place ID: " .. game.PlaceId .. "\n" ..
+    "👤 Player: " .. game.Players.LocalPlayer.Name
+})
+
+InfoTab:AddSection("Thông tin UI")
+
+InfoTab:AddParagraph({
+    "PMT Hub Library",
+    "📚 Version: 2.0\n" ..
+    "👨‍💻 Developer: PMT Team\n" ..
+    "📅 Last Update: 24/06/2026\n" ..
+    "⭐ Features: 15+\n" ..
+    "🔧 Dependencies: None"
+})
+
+-- Discord
+InfoTab:AddSection("Liên hệ")
+
+InfoTab:AddDiscordInvite({
+    "PMT Community",
+    "Join Discord để nhận hỗ trợ và cập nhật!",
+    "https://discord.gg/your-invite-code",
+    Logo = "rbxassetid://72621360215118",
+    Banner = "rbxassetid://72621360215118",
+    Online = "1.2k",
+    Members = "5.8k"
+})
+
+-- Nút Discord
+InfoTab:AddButton({
+    "Mở Discord",
+    function()
+        setclipboard("https://discord.gg/your-invite-code")
+        _PMT.Notify("2", "Discord", "Đã sao chép link Discord!", "10709751939")
+    end
+})
+
+-- ==========================================
+-- TAB: ADMIN
+-- ==========================================
+
+AdminTab:AddSection("Quyền admin")
+
+-- Toggle admin
+AdminTab:AddToggle({
+    "Admin Mode",
+    "Bật/tắt chế độ admin",
+    false,
+    function(v)
+        print("Admin Mode:", v)
+        if v then
+            _PMT.Notify("3", "Admin", "Đã bật chế độ Admin!", "10709751939")
+        end
+    end,
+    "AdminFlag"
+})
+
+-- Nút kick
+AdminTab:AddButton({
+    "Kick người chơi",
+    function()
+        Window:Dialog({
+            "Kick Player",
+            "Nhập tên người chơi cần kick:",
+            {
+                {"Kick", function()
+                    -- Code kick
+                end},
+                {"Hủy"}
+            }
+        })
+    end
+})
+
+-- TextBox nhập lệnh
+AdminTab:AddTextBox({
+    "Lệnh Admin",
+    "Nhập lệnh admin",
+    "",
+    true,
+    function(txt)
+        print("Admin command:", txt)
+        -- Xử lý lệnh
+    end
+})
+
+-- ==========================================
+-- PHẦN 3: CÁC HÀM HỖ TRỢ
+-- ==========================================
+
+-- Hàm hiển thị thông báo nhanh
+function QuickNotify(title, message, duration)
+    _PMT.Notify(tostring(duration or 3), title, message, "10709751939")
+end
+
+-- Hàm tạo dialog xác nhận
+function ConfirmDialog(title, message, callback)
+    Window:Dialog({
+        title,
+        message,
+        {
+            {"Xác nhận", callback},
+            {"Hủy", function()
+                QuickNotify("Hủy", "Đã hủy thao tác", 2)
+            end}
+        }
+    })
+end
+
+-- Hàm đổi theme
+function ChangeTheme(themeName)
+    if themeName == "Tối" then
+        _PMT:SetTheme("PMTLib_Theme")
+    elseif themeName == "Sáng" then
+        -- Cần tạo theme sáng
+        _PMT:SetTheme("PMTLib_Theme")
+    end
+    QuickNotify("Theme", "Đã đổi sang " .. themeName, 2)
+end
+
+-- Hàm lấy thời gian
+function GetCurrentTime()
+    return os.date("%H:%M:%S")
+end
+
+-- Hàm cập nhật thông tin user
+function UpdateUserInfo()
+    local player = game.Players.LocalPlayer
+    UserInfo:Set(
+        "Thông tin",
+        "👤 Tên: " .. player.Name .. "\n" ..
+        "🆔 UserID: " .. player.UserId .. "\n" ..
+        "⏰ Time: " .. GetCurrentTime()
+    )
+end
+
+-- Cập nhật mỗi 5 giây
+task.spawn(function()
+    while task.wait(5) do
+        if UserInfo then
+            UpdateUserInfo()
+        end
+    end
+end)
+
+-- ==========================================
+-- PHẦN 4: TẠO MINIMIZE BUTTON
+-- ==========================================
+
+local MiniButton = Window:AddMinimizeButton({
+    Button = {
+        Image = "rbxassetid://10709751939",
+        ImageColor3 = Color3.fromRGB(200, 80, 255),
+        Size = UDim2.fromOffset(45, 45),
+        Position = UDim2.fromScale(0.01, 0.1),
+    },
+    Corner = {
+        CornerRadius = UDim.new(1, 0)
+    },
+    Stroke = {
+        Color = Color3.fromRGB(160, 80, 200),
+        Thickness = 1.5
+    }
+})
+
+-- ==========================================
+-- PHẦN 5: XỬ LÝ SỰ KIỆN
+-- ==========================================
+
+-- Khi load xong
+task.spawn(function()
+    task.wait(1)
+    QuickNotify("PMT Hub", "Đã tải xong UI!", 3)
+end)
+
+-- Khi người chơi bắt đầu
+game.Players.LocalPlayer.CharacterAdded:Connect(function(character)
+    task.wait(0.5)
+    QuickNotify("Spawn", "Đã respawn!", 2)
+end)
+
+-- Khi thoát game
+game:BindToClose(function()
+    Window:Dialog({
+        "Thoát",
+        "Bạn có chắc muốn thoát game?",
+        {
+            {"Thoát", function()
+                game:Shutdown()
+            end},
+            {"Hủy"}
+        }
+    })
+end)
+
+-- ==========================================
+-- PHẦN 6: SỬ DỤNG FLAGS (Lưu cài đặt)
+-- ==========================================
+
+-- Lấy giá trị flag
+function GetFlagValue(flagName)
+    return _PMT.Flags[flagName]
+end
+
+-- Đặt giá trị flag
+function SetFlagValue(flagName, value)
+    _PMT.Flags[flagName] = value
+end
+
+-- Ví dụ: Kiểm tra flag khi load
+task.spawn(function()
+    task.wait(0.5)
+    
+    -- Kiểm tra auto mode
+    if GetFlagValue("AutoModeFlag") then
+        QuickNotify("Auto Mode", "Chế độ tự động đang bật", 2)
+    end
+    
+    -- Kiểm tra theme
+    local theme = GetFlagValue("ThemeFlag") or "Tối"
+    ChangeTheme(theme)
+end)
+
+-- ==========================================
+-- PHẦN 7: CÁC TIỆN ÍCH BỔ SUNG
+-- ==========================================
+
+-- Lấy danh sách icon
+function GetIcon(name)
+    return _PMT:GetIcon(name)
+end
+
+-- Ví dụ sử dụng icon
+local iconId = GetIcon("settings")  -- Trả về rbxassetid
+
+-- ==========================================
+-- PHẦN 8: DEBUG
+-- ==========================================
+
+-- In ra danh sách tabs
+print("=== UI Tabs ===")
+for i, tab in ipairs(_PMT.Tabs) do
+    print(i .. ". " .. tab.TabInfo.Name)
+end
+
+-- In ra danh sách flags
+print("=== Flags ===")
+for k, v in pairs(_PMT.Flags) do
+    print(k .. ": " .. tostring(v))
+end
+
+print("=== UI Loaded Successfully! ===")
