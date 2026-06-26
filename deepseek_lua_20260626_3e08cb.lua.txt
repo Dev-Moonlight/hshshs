@@ -1,0 +1,1111 @@
+-- UI Code từ Your Name Hub Auto Bounty
+
+local UserInputService = game:GetService("UserInputService")
+local CoreGui = game:GetService("CoreGui")
+local lp_ui = game.Players.LocalPlayer
+local TweenService_UI = game:GetService("TweenService")
+local Lighting = game:GetService("Lighting")
+
+local ScreenGui = Instance.new("ScreenGui")
+ScreenGui.Name = "YourNameHub_AutoBounty"
+ScreenGui.Parent = CoreGui
+ScreenGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+ScreenGui.ResetOnSpawn = false
+ScreenGui.DisplayOrder = 20
+
+local guiVisible = true
+
+local DropShadowHolder = Instance.new("Frame")
+DropShadowHolder.AnchorPoint = Vector2.new(0.5, 0.5)
+DropShadowHolder.BackgroundTransparency = 1
+DropShadowHolder.Name = "DropShadowHolder"
+DropShadowHolder.Parent = ScreenGui
+DropShadowHolder.Position = UDim2.new(0.5, 0, 0.5, 0)
+DropShadowHolder.Size = UDim2.new(0, 560, 0, 355)
+DropShadowHolder.ZIndex = 1
+
+local MainFrame = Instance.new("Frame")
+MainFrame.AnchorPoint = Vector2.new(0.5, 0.5)
+MainFrame.BackgroundColor3 = Color3.fromRGB(22, 22, 26)
+MainFrame.BackgroundTransparency = 0
+MainFrame.Name = "Main"
+MainFrame.Parent = DropShadowHolder
+MainFrame.Position = UDim2.new(0.5, 0, 0.5, 0)
+MainFrame.Size = UDim2.new(1, 0, 1, 0)
+MainFrame.ClipsDescendants = true
+Instance.new("UICorner", MainFrame).CornerRadius = UDim.new(0, 14)
+local MainStroke = Instance.new("UIStroke", MainFrame)
+MainStroke.Color = Color3.fromRGB(50, 50, 60)
+MainStroke.Thickness = 1.2
+local MainGradient = Instance.new("UIGradient", MainFrame)
+MainGradient.Color = ColorSequence.new({
+    ColorSequenceKeypoint.new(0, Color3.fromRGB(18, 18, 22)),
+    ColorSequenceKeypoint.new(0.55, Color3.fromRGB(34, 34, 40)),
+    ColorSequenceKeypoint.new(1, Color3.fromRGB(62, 62, 68))
+})
+MainGradient.Rotation = 135
+
+local Camera = game:GetService("Workspace").CurrentCamera
+
+local BASE_W, BASE_H = 560, 355
+local PILL_W, PILL_H = 280, 48
+local ToggleContainer, _tcTitle, _tcSub, _tcAvatarLbl, _tcAvatar, _tcIconFrame, _tcIconLbl, _tcAvatarStroke
+local AvatarCircle, AvatarLabel, HubTitle, HubSub, HDivider, StatusDot, StatusLbl
+local InfoPanel, InfoTitle
+local InfoBounty, InfoRace, InfoLevel, InfoHealth, InfoDivider, InfoMelee, InfoFPS, InfoKill
+local BountyCard, TimeCard, CardBountyVal, CardTimeVal
+local TargetInfoCard, TargetTitle, TargetNameIco, TargetName, TargetLevelIco, TargetLevel
+local TargetHealthIco, TargetHealth, TargetDistanceIco, TargetDistance, TargetBtnDivider, SkipBtn, HopBtn
+local BotDivider, ExecIcon, ExecStatusLbl, CreditLbl
+local CX, CY, CW, CH, GAP = 168, 110, 183, 60, 8
+local DEFAULT_UI_POSITION = UDim2.new(0.5, 0, 0.5, 0)
+local lastUIPosition = DEFAULT_UI_POSITION
+
+local function isMobile()
+    local vp = Camera and Camera.ViewportSize or Vector2.new(800, 600)
+    if UserInputService.TouchEnabled then
+        return true
+    end
+    if vp.X <= 900 or vp.Y <= 600 then
+        return true
+    end
+    return false
+end
+
+local function calcUISize()
+    local vp = Camera.ViewportSize
+    local sw, sh = vp.X, vp.Y
+
+    local w, h, pillW, pillH
+
+    if isMobile() then
+        w     = math.clamp(sw * 0.92, 320, 500)
+        h     = math.clamp(sh * 0.65, 248, 300)
+        pillW = math.clamp(sw * 0.68, 200, 280)
+        pillH = 44
+    else
+        local scaleX = math.min(sw / (BASE_W + 40), 1)
+        local scaleY = math.min(sh / (BASE_H + 40), 1)
+        local scale  = math.min(scaleX, scaleY)
+        scale = math.max(scale, 0.55)
+
+        w     = math.floor(BASE_W * scale)
+        h     = math.floor(BASE_H * scale)
+        pillW = math.floor(PILL_W * math.max(scale, 0.75))
+        pillH = math.floor(PILL_H * math.max(scale, 0.85))
+    end
+
+    return math.floor(w), math.floor(h), math.floor(pillW), math.floor(pillH)
+end
+
+local function ApplyToggleLayout()
+    if not ToggleContainer then
+        return
+    end
+
+    local _, h, pillW, pillH = calcUISize()
+    local mobile = isMobile()
+
+    if mobile and guiVisible then
+        local vp = Camera.ViewportSize
+        local uiW, uiH = calcUISize()
+        local top = math.floor((vp.Y - uiH) / 2)
+        local left = math.floor((vp.X - uiW) / 2)
+
+        ToggleContainer.AnchorPoint = Vector2.new(1, 0)
+        ToggleContainer.Position = UDim2.new(0, left + uiW - 6, 0, math.max(top + 6, 6))
+        ToggleContainer.Size = UDim2.new(0, 34, 0, 34)
+
+        if _tcAvatar then _tcAvatar.Visible = false end
+        if _tcTitle then _tcTitle.Visible = false end
+        if _tcSub then _tcSub.Visible = false end
+        if _tcIconFrame then
+            _tcIconFrame.AnchorPoint = Vector2.new(0.5, 0.5)
+            _tcIconFrame.Position = UDim2.new(0.5, 0, 0.5, 0)
+            _tcIconFrame.Size = UDim2.new(0, 20, 0, 20)
+        end
+        if _tcIconLbl then
+            _tcIconLbl.TextSize = 8
+        end
+    else
+        ToggleContainer.AnchorPoint = Vector2.new(0.5, 0)
+        ToggleContainer.Position = UDim2.new(0.5, 0, 0, 6)
+        ToggleContainer.Size = UDim2.new(0, pillW, 0, pillH)
+
+        if _tcAvatar then
+            _tcAvatar.Visible = true
+            local tRatio = pillH / 48
+            local avatarSize = math.floor(38 * tRatio)
+            _tcAvatar.Position = UDim2.new(0, 6, 0.5, 0)
+            _tcAvatar.Size = UDim2.new(0, avatarSize, 0, avatarSize)
+        end
+        if _tcTitle then
+            _tcTitle.Visible = true
+            _tcTitle.TextSize = math.max(math.floor(12 * (pillH / 48)), 8)
+            _tcTitle.Position = UDim2.new(0, 52, 0, 6)
+            _tcTitle.Size = UDim2.new(1, -86, 0, 20)
+        end
+        if _tcSub then
+            _tcSub.Visible = true
+            _tcSub.TextSize = math.max(math.floor(10 * (pillH / 48)), 7)
+            _tcSub.Position = UDim2.new(0, 52, 0, 26)
+            _tcSub.Size = UDim2.new(1, -86, 0, 14)
+        end
+        if _tcIconFrame then
+            local iconSize = math.floor(28 * (pillH / 48))
+            _tcIconFrame.AnchorPoint = Vector2.new(1, 0.5)
+            _tcIconFrame.Position = UDim2.new(1, -8, 0.5, 0)
+            _tcIconFrame.Size = UDim2.new(0, iconSize, 0, iconSize)
+        end
+        if _tcIconLbl then
+            _tcIconLbl.TextSize = math.max(math.floor(12 * (pillH / 48)), 8)
+        end
+    end
+end
+
+local function ApplyResponsive()
+    local w, h, pillW, pillH = calcUISize()
+    local mobile = isMobile()
+    DropShadowHolder.Size = UDim2.new(0, w, 0, h)
+    DropShadowHolder.Position = lastUIPosition or DEFAULT_UI_POSITION
+
+    local scale = w / BASE_W
+
+    ApplyToggleLayout()
+
+    local textScale = scale * 1.1
+
+    if HubTitle then HubTitle.TextSize = mobile and 13 or math.max(math.floor(17 * textScale), 12) end
+    if HubSub then HubSub.TextSize = mobile and 9 or math.max(math.floor(10 * textScale), 8) end
+    if AvatarLabel then
+        AvatarLabel.TextSize = mobile and 14 or math.max(math.floor(26 * textScale), 16)
+    end
+
+    if AvatarCircle then
+        if mobile then
+            AvatarCircle.Position = UDim2.new(0, 10, 0, 22)
+            AvatarCircle.Size = UDim2.new(0, 28, 0, 28)
+        else
+            AvatarCircle.Position = UDim2.new(0, 16, 0, 50)
+            AvatarCircle.Size = UDim2.new(0, 62, 0, 62)
+        end
+    end
+
+    if HubTitle then
+        if mobile then
+            HubTitle.Position = UDim2.new(0, 44, 0, 10)
+            HubTitle.Size = UDim2.new(1, -84, 0, 20)
+        else
+            HubTitle.Position = UDim2.new(0, 92, 0, 20)
+            HubTitle.Size = UDim2.new(0, 340, 0, 26)
+        end
+    end
+
+    if HubSub then
+        if mobile then
+            HubSub.Visible = true
+            HubSub.Position = UDim2.new(0, 44, 0, 30)
+            HubSub.Size = UDim2.new(1, -84, 0, 18)
+        else
+            HubSub.Visible = true
+            HubSub.Position = UDim2.new(0, 92, 0, 48)
+            HubSub.Size = UDim2.new(0.62, 0, 0, 30)
+        end
+    end
+
+    if HDivider then
+        HDivider.Position = mobile and UDim2.new(0, 0, 0, 66) or UDim2.new(0, 0, 0, 96)
+    end
+
+    if StatusDot then
+        StatusDot.Position = mobile and UDim2.new(0, 44, 0, 54) or UDim2.new(0, 92, 0, 80)
+        if mobile then StatusDot.Size = UDim2.new(0, 7, 0, 7) else StatusDot.Size = UDim2.new(0, 8, 0, 8) end
+    end
+
+    if StatusLbl then
+        StatusLbl.Position = mobile and UDim2.new(0, 55, 0, 49) or UDim2.new(0, 106, 0, 78)
+        if mobile then StatusLbl.Size = UDim2.new(0, 110, 0, 14) else StatusLbl.Size = UDim2.new(0, 120, 0, 16) end
+    end
+
+    if StatusLbl then StatusLbl.TextSize = mobile and 9 or math.max(math.floor(10 * textScale), 8) end
+
+    if InfoTitle then InfoTitle.TextSize = mobile and 9 or math.max(math.floor(12 * textScale), 10) end
+    if InfoPanel then
+        if mobile then
+            InfoPanel.Position = UDim2.new(0, 6, 0, 72)
+            InfoPanel.Size = UDim2.new(0, 108, 0, 196)
+        else
+            InfoPanel.Position = UDim2.new(0, 10, 0, 110)
+            InfoPanel.Size = UDim2.new(0, 148, 0, 198)
+        end
+    end
+    if InfoTitle then
+        if mobile then
+            InfoTitle.Position = UDim2.new(0, 8, 0, 6)
+            InfoTitle.Size = UDim2.new(1, -8, 0, 14)
+        else
+            InfoTitle.Position = UDim2.new(0, 10, 0, 7)
+            InfoTitle.Size = UDim2.new(1, -10, 0, 16)
+        end
+    end
+    if mobile then
+        local infoRows = {
+            {label = InfoBounty, y = 24},
+            {label = InfoRace, y = 48},
+            {label = InfoLevel, y = 72},
+            {label = InfoHealth, y = 96},
+            {label = InfoMelee, y = 122},
+            {label = InfoFPS, y = 146},
+            {label = InfoKill, y = 170},
+        }
+        for _, rowData in ipairs(infoRows) do
+            local row = rowData.label
+            if row and row.Parent then
+                row.Parent.Position = UDim2.new(0, 8, 0, rowData.y)
+                row.Parent.Size = UDim2.new(1, -8, 0, 20)
+                row.Position = UDim2.new(0, 18, 0, 0)
+                row.Size = UDim2.new(1, -18, 1, 0)
+                row.TextSize = 9
+                local icon = row.Parent:FindFirstChildOfClass("ImageLabel")
+                if icon then
+                    icon.Position = UDim2.new(0, 0, 0, 4)
+                    icon.Size = UDim2.new(0, 14, 0, 14)
+                end
+            end
+        end
+        if InfoDivider then
+            InfoDivider.Position = UDim2.new(0, 8, 0, 116)
+            InfoDivider.Size = UDim2.new(1, -16, 0, 1)
+        end
+    else
+        local infoRows = {
+            {label = InfoBounty, y = 28},
+            {label = InfoRace, y = 52},
+            {label = InfoLevel, y = 76},
+            {label = InfoHealth, y = 100},
+            {label = InfoMelee, y = 128},
+            {label = InfoFPS, y = 150},
+            {label = InfoKill, y = 172},
+        }
+        for _, rowData in ipairs(infoRows) do
+            local row = rowData.label
+            if row and row.Parent then
+                row.Parent.Position = UDim2.new(0, 10, 0, rowData.y)
+                row.Parent.Size = UDim2.new(1, -10, 0, 20)
+                row.Position = UDim2.new(0, 20, 0, 0)
+                row.Size = UDim2.new(1, -20, 1, 0)
+                row.TextSize = 11
+                local icon = row.Parent:FindFirstChildOfClass("ImageLabel")
+                if icon then
+                    icon.Position = UDim2.new(0, 0, 0, 2)
+                    icon.Size = UDim2.new(0, 16, 0, 16)
+                end
+            end
+        end
+        if InfoDivider then
+            InfoDivider.Position = UDim2.new(0, 8, 0, 122)
+            InfoDivider.Size = UDim2.new(1, -16, 0, 1)
+        end
+    end
+
+    local cardScale = scale * 1.05
+    if CardBountyVal then CardBountyVal.TextSize = mobile and 14 or math.max(math.floor(16 * cardScale), 12) end
+    if CardTimeVal then CardTimeVal.TextSize = mobile and 14 or math.max(math.floor(16 * cardScale), 12) end
+
+    if mobile and BountyCard and TimeCard then
+        local infoW = 108
+        local layoutGap = 5
+        local rightX = infoW + 14
+        local availableW = math.max(w - rightX - 8, 150)
+        local cardW = math.floor((availableW - layoutGap) / 2)
+        local cardH = 70
+        local topY = 72
+
+        BountyCard.Position = UDim2.new(0, rightX, 0, topY)
+        BountyCard.Size = UDim2.new(0, cardW, 0, cardH)
+
+        TimeCard.Position = UDim2.new(0, rightX + cardW + layoutGap, 0, topY)
+        TimeCard.Size = UDim2.new(0, cardW, 0, cardH)
+    elseif BountyCard and TimeCard then
+        BountyCard.Position = UDim2.new(0, CX, 0, CY)
+        BountyCard.Size = UDim2.new(0, CW, 0, CH)
+
+        TimeCard.Position = UDim2.new(0, CX + CW + GAP, 0, CY)
+        TimeCard.Size = UDim2.new(0, CW, 0, CH)
+    end
+    for _, card in ipairs({BountyCard, TimeCard}) do
+        if card then
+            local icon = card:FindFirstChild("CardIcon")
+            local titleLabel = card:FindFirstChild("CardTitle")
+            local valueLabel = card:FindFirstChild("CardValue")
+            if mobile then
+                if icon then
+                    icon.Position = UDim2.new(0, 8, 0, 8)
+                    icon.Size = UDim2.new(0, 12, 0, 12)
+                end
+                if titleLabel then
+                    titleLabel.Position = UDim2.new(0, 24, 0, 8)
+                    titleLabel.Size = UDim2.new(1, -28, 0, 12)
+                    titleLabel.TextSize = 9
+                    titleLabel.TextXAlignment = Enum.TextXAlignment.Left
+                end
+                if valueLabel then
+                    valueLabel.Position = UDim2.new(0, 8, 0, 28)
+                    valueLabel.Size = UDim2.new(1, -12, 0, 20)
+                    valueLabel.TextSize = 12
+                    valueLabel.TextXAlignment = Enum.TextXAlignment.Left
+                end
+            else
+                if icon then
+                    icon.Position = UDim2.new(0, 10, 0, 8)
+                    icon.Size = UDim2.new(0, 20, 0, 20)
+                end
+                if titleLabel then
+                    titleLabel.Position = UDim2.new(0, 34, 0, 8)
+                    titleLabel.Size = UDim2.new(1, -38, 0, 18)
+                    titleLabel.TextSize = 11
+                end
+                if valueLabel then
+                    valueLabel.Position = UDim2.new(0, 10, 0, 30)
+                    valueLabel.Size = UDim2.new(1, -14, 0, 24)
+                    valueLabel.TextSize = 16
+                end
+            end
+        end
+    end
+
+    if TargetInfoCard then
+        local newCardW = math.floor(CW * 2 + GAP)
+        local newCardH = math.floor(132 * scale)
+
+        if mobile then
+            local infoW = 108
+            local layoutGap = 5
+            local rightX = infoW + 14
+            local availableW = math.max(w - rightX - 8, 150)
+            newCardW = availableW
+            newCardH = 104
+            local mobileCardTopY = 72
+            local mobileCardH = 70
+            TargetInfoCard.Position = UDim2.new(0, rightX, 0, mobileCardTopY + mobileCardH + 6)
+        else
+            TargetInfoCard.Position = UDim2.new(0, CX, 0, CY + CH + GAP)
+        end
+
+        TargetInfoCard.Size = UDim2.new(0, newCardW, 0, newCardH)
+        local targetHeaderIcon = TargetInfoCard:FindFirstChild("TargetHeaderIcon")
+        if targetHeaderIcon then
+            if mobile then
+                targetHeaderIcon.Position = UDim2.new(0, 6, 0, 8)
+                targetHeaderIcon.Size = UDim2.new(0, 12, 0, 12)
+            else
+                targetHeaderIcon.Position = UDim2.new(0, 10, 0, 8)
+                targetHeaderIcon.Size = UDim2.new(0, 20, 0, 20)
+            end
+        end
+        if TargetTitle then
+            if mobile then
+                TargetTitle.Position = UDim2.new(0, 22, 0, 8)
+                TargetTitle.Size = UDim2.new(1, -26, 0, 13)
+            else
+                TargetTitle.Position = UDim2.new(0, 34, 0, 8)
+                TargetTitle.Size = UDim2.new(1, -38, 0, 18)
+            end
+        end
+
+        if TargetTitle then TargetTitle.TextSize = mobile and 9 or math.max(math.floor(11 * textScale), 9) end
+
+        local infoTextSize = mobile and 9 or math.max(math.floor(10 * textScale), 8)
+        if TargetName then TargetName.TextSize = infoTextSize end
+        if TargetLevel then TargetLevel.TextSize = infoTextSize end
+        if TargetHealth then TargetHealth.TextSize = infoTextSize end
+        if TargetDistance then TargetDistance.TextSize = infoTextSize end
+
+        local rowSpacing = math.floor(20 * scale)
+        if mobile then
+            if TargetNameIco then TargetNameIco.Position = UDim2.new(0, 8, 0, 28); TargetNameIco.Size = UDim2.new(0, 10, 0, 10) end
+            if TargetName then TargetName.Position = UDim2.new(0, 21, 0, 26); TargetName.Size = UDim2.new(0.5, -23, 0, 14) end
+            if TargetLevelIco then TargetLevelIco.Position = UDim2.new(0.5, 2, 0, 28); TargetLevelIco.Size = UDim2.new(0, 10, 0, 10) end
+            if TargetLevel then TargetLevel.Position = UDim2.new(0.5, 15, 0, 26); TargetLevel.Size = UDim2.new(0.5, -18, 0, 14) end
+            if TargetHealthIco then TargetHealthIco.Position = UDim2.new(0, 8, 0, 48); TargetHealthIco.Size = UDim2.new(0, 10, 0, 10) end
+            if TargetHealth then TargetHealth.Position = UDim2.new(0, 21, 0, 46); TargetHealth.Size = UDim2.new(0.5, -23, 0, 14) end
+            if TargetDistanceIco then TargetDistanceIco.Position = UDim2.new(0.5, 2, 0, 48); TargetDistanceIco.Size = UDim2.new(0, 10, 0, 10) end
+            if TargetDistance then TargetDistance.Position = UDim2.new(0.5, 15, 0, 46); TargetDistance.Size = UDim2.new(0.5, -18, 0, 14) end
+        else
+            if TargetNameIco then TargetNameIco.Size = UDim2.new(0, 13, 0, 13) end
+            if TargetLevelIco then TargetLevelIco.Size = UDim2.new(0, 13, 0, 13) end
+            if TargetHealthIco then TargetHealthIco.Size = UDim2.new(0, 13, 0, 13) end
+            if TargetDistanceIco then TargetDistanceIco.Size = UDim2.new(0, 13, 0, 13) end
+            if TargetName then TargetName.Size = UDim2.new(0.5, -28, 0, 18) end
+            if TargetLevel then TargetLevel.Size = UDim2.new(0.5, -28, 0, 18) end
+            if TargetHealth then TargetHealth.Size = UDim2.new(0.5, -28, 0, 18) end
+            if TargetDistance then TargetDistance.Size = UDim2.new(0.5, -28, 0, 18) end
+        end
+        if TargetBtnDivider then
+            local newBtnY = mobile and 66 or math.floor(76 * scale)
+            TargetBtnDivider.Position = UDim2.new(0, 8, 0, newBtnY)
+        end
+
+        if SkipBtn then
+            local newBtnY = mobile and 72 or math.floor(82 * scale)
+            local newBtnH = mobile and 18 or math.max(math.floor(26 * scale), 20)
+            SkipBtn.Position = UDim2.new(0, 8, 0, newBtnY)
+            SkipBtn.Size = UDim2.new(0, (newCardW)/2-12, 0, newBtnH)
+            SkipBtn.TextSize = mobile and 8 or math.max(math.floor(11 * textScale), 9)
+        end
+
+        if HopBtn then
+            local newBtnY = mobile and 72 or math.floor(82 * scale)
+            local newBtnH = mobile and 18 or math.max(math.floor(26 * scale), 20)
+            HopBtn.Position = UDim2.new(0, (newCardW)/2+4, 0, newBtnY)
+            HopBtn.Size = UDim2.new(0, (newCardW)/2-12, 0, newBtnH)
+            HopBtn.TextSize = mobile and 8 or math.max(math.floor(11 * textScale), 9)
+        end
+    end
+
+    if ExecStatusLbl then ExecStatusLbl.TextSize = mobile and 9 or math.max(math.floor(9 * textScale), 7) end
+    if CreditLbl then CreditLbl.TextSize = mobile and 10 or math.max(math.floor(10 * textScale), 8) end
+
+    if BotDivider then
+        local bottomY = mobile and 204 or 314
+        BotDivider.Visible = not mobile
+        BotDivider.Position = UDim2.new(0, 0, 0, bottomY)
+        if ExecIcon then
+            ExecIcon.Visible = true
+            ExecIcon.Position = mobile and UDim2.new(0, 122, 0, 257) or UDim2.new(0, 12, 0, bottomY + 4)
+            ExecIcon.Size = mobile and UDim2.new(0, 10, 0, 10) or UDim2.new(0, 14, 0, 14)
+        end
+        if ExecStatusLbl then
+            ExecStatusLbl.Visible = true
+            ExecStatusLbl.Position = mobile and UDim2.new(0, 134, 0, 256) or UDim2.new(0, 34, 0, bottomY + 4)
+            ExecStatusLbl.Size = mobile and UDim2.new(0, 70, 0, 12) or UDim2.new(0.56, 0, 0, 14)
+        end
+        if CreditLbl then
+            CreditLbl.Position = mobile and UDim2.new(0, 0, 0, 256) or UDim2.new(0, 0, 0, bottomY + 4)
+            CreditLbl.Size = mobile and UDim2.new(1, -10, 0, 12) or UDim2.new(1, -12, 0, 14)
+        end
+    end
+end
+
+ToggleContainer = Instance.new("Frame", ScreenGui)
+ToggleContainer.Name = "ToggleUI"
+ToggleContainer.AnchorPoint = Vector2.new(0.5, 0)
+ToggleContainer.Position = UDim2.new(0.5, 0, 0, 6)
+ToggleContainer.Size = UDim2.new(0, 280, 0, 48)
+ToggleContainer.BackgroundColor3 = Color3.fromRGB(20, 20, 26)
+ToggleContainer.BackgroundTransparency = 0.2
+ToggleContainer.BorderSizePixel = 0
+ToggleContainer.ZIndex = 200
+ToggleContainer.ClipsDescendants = false
+Instance.new("UICorner", ToggleContainer).CornerRadius = UDim.new(0, 10)
+local _tcStroke = Instance.new("UIStroke", ToggleContainer)
+_tcStroke.Color = Color3.fromRGB(55, 55, 65)
+_tcStroke.Thickness = 1
+
+_tcAvatar = Instance.new("Frame", ToggleContainer)
+_tcAvatar.AnchorPoint = Vector2.new(0, 0.5)
+_tcAvatar.Position = UDim2.new(0, 8, 0.5, 0)
+_tcAvatar.Size = UDim2.new(0, 32, 0, 32)
+_tcAvatar.BackgroundTransparency = 1
+_tcAvatar.BorderSizePixel = 0
+_tcAvatar.ZIndex = 201
+_tcAvatarStroke = Instance.new("UIStroke", _tcAvatar)
+_tcAvatarStroke.Enabled = false
+_tcAvatarLbl = Instance.new("ImageLabel", _tcAvatar)
+_tcAvatarLbl.Size = UDim2.new(1, 0, 1, 0)
+_tcAvatarLbl.BackgroundTransparency = 1
+_tcAvatarLbl.Image = "rbxassetid://79918815542456"
+_tcAvatarLbl.ScaleType = Enum.ScaleType.Fit
+_tcAvatarLbl.ZIndex = 202
+
+_tcTitle = Instance.new("TextLabel", ToggleContainer)
+_tcTitle.BackgroundTransparency = 1
+_tcTitle.Position = UDim2.new(0, 48, 0, 6)
+_tcTitle.Size = UDim2.new(1, -80, 0, 20)
+_tcTitle.Text = "Your Name Hub Auto Bounty"
+_tcTitle.TextColor3 = Color3.fromRGB(240, 240, 240)
+_tcTitle.Font = Enum.Font.GothamBold
+_tcTitle.TextSize = 12
+_tcTitle.TextXAlignment = Enum.TextXAlignment.Left
+_tcTitle.ZIndex = 201
+
+_tcSub = Instance.new("TextLabel", ToggleContainer)
+_tcSub.BackgroundTransparency = 1
+_tcSub.Position = UDim2.new(0, 48, 0, 26)
+_tcSub.Size = UDim2.new(1, -80, 0, 14)
+_tcSub.Text = "Click to hide UI | Running"
+_tcSub.TextColor3 = Color3.fromRGB(120, 120, 140)
+_tcSub.Font = Enum.Font.Gotham
+_tcSub.TextSize = 10
+_tcSub.TextXAlignment = Enum.TextXAlignment.Left
+_tcSub.ZIndex = 201
+
+_tcIconFrame = Instance.new("Frame", ToggleContainer)
+_tcIconFrame.AnchorPoint = Vector2.new(1, 0.5)
+_tcIconFrame.Position = UDim2.new(1, -8, 0.5, 0)
+_tcIconFrame.Size = UDim2.new(0, 28, 0, 28)
+_tcIconFrame.BackgroundColor3 = Color3.fromRGB(35, 35, 45)
+_tcIconFrame.BorderSizePixel = 0
+_tcIconFrame.ZIndex = 201
+Instance.new("UICorner", _tcIconFrame).CornerRadius = UDim.new(0, 6)
+_tcIconLbl = Instance.new("TextLabel", _tcIconFrame)
+_tcIconLbl.Size = UDim2.new(1, 0, 1, 0)
+_tcIconLbl.BackgroundTransparency = 1
+_tcIconLbl.Text = "▼"
+_tcIconLbl.TextColor3 = Color3.fromRGB(100, 200, 255)
+_tcIconLbl.Font = Enum.Font.GothamBold
+_tcIconLbl.TextSize = 12
+_tcIconLbl.ZIndex = 202
+
+local ToggleBtn = Instance.new("TextButton", ToggleContainer)
+ToggleBtn.Size = UDim2.new(1, 0, 1, 0)
+ToggleBtn.BackgroundTransparency = 1
+ToggleBtn.Text = ""
+ToggleBtn.ZIndex = 203
+
+local _tweenOpen  = TweenInfo.new(0.35, Enum.EasingStyle.Back,  Enum.EasingDirection.Out)
+local _tweenClose = TweenInfo.new(0.25, Enum.EasingStyle.Back,  Enum.EasingDirection.In)
+local _animating = false
+
+local function OpenUI()
+    if _animating then return end
+    _animating = true
+    guiVisible = true
+    if isMobile() then
+        lastUIPosition = DEFAULT_UI_POSITION
+    end
+    DropShadowHolder.Visible = true
+    DropShadowHolder.Position = lastUIPosition or DEFAULT_UI_POSITION
+    local fullW, fullH = calcUISize()
+    ApplyResponsive()
+    DropShadowHolder.Size = UDim2.new(0, 1, 0, 1)
+    local t = TweenService_UI:Create(DropShadowHolder, _tweenOpen, {
+        Size = UDim2.new(0, fullW, 0, fullH)
+    })
+    t:Play()
+    t.Completed:Connect(function()
+        ApplyResponsive()
+        ApplyToggleLayout()
+        DropShadowHolder.Position = lastUIPosition or DEFAULT_UI_POSITION
+        _animating = false
+    end)
+    _tcSub.Text = "Click to hide UI | Running"
+    _tcSub.TextColor3 = Color3.fromRGB(120, 120, 140)
+    _tcIconLbl.Text = "▼"
+    _tcIconLbl.TextColor3 = Color3.fromRGB(100, 200, 255)
+    _tcAvatarStroke.Color = Color3.fromRGB(0, 200, 120)
+end
+
+local function CloseUI()
+    if _animating then return end
+    _animating = true
+    guiVisible = false
+    local t = TweenService_UI:Create(DropShadowHolder, _tweenClose, {
+        Size = UDim2.new(0, 1, 0, 1)
+    })
+    t:Play()
+    t.Completed:Connect(function()
+        if not guiVisible then
+            DropShadowHolder.Visible = false
+            local fullW, fullH = calcUISize()
+            if isMobile() then
+                lastUIPosition = DEFAULT_UI_POSITION
+                DropShadowHolder.Position = DEFAULT_UI_POSITION
+            end
+            DropShadowHolder.Size = UDim2.new(0, fullW, 0, fullH)
+            ApplyResponsive()
+            ApplyToggleLayout()
+        end
+        _animating = false
+    end)
+    _tcSub.Text = "Click to show UI | Hidden"
+    _tcSub.TextColor3 = Color3.fromRGB(160, 100, 100)
+    _tcIconLbl.Text = "▲"
+    _tcIconLbl.TextColor3 = Color3.fromRGB(200, 100, 100)
+    _tcAvatarStroke.Color = Color3.fromRGB(160, 80, 80)
+end
+
+ToggleBtn.MouseButton1Click:Connect(function()
+    if guiVisible then CloseUI() else OpenUI() end
+end)
+
+ToggleBtn.MouseEnter:Connect(function()
+    TweenService_UI:Create(ToggleContainer, TweenInfo.new(0.15), {
+        BackgroundColor3 = Color3.fromRGB(28, 28, 36),
+        BackgroundTransparency = 0.1
+    }):Play()
+    TweenService_UI:Create(_tcStroke, TweenInfo.new(0.15), {
+        Color = Color3.fromRGB(0, 180, 110)
+    }):Play()
+end)
+ToggleBtn.MouseLeave:Connect(function()
+    TweenService_UI:Create(ToggleContainer, TweenInfo.new(0.15), {
+        BackgroundColor3 = Color3.fromRGB(20, 20, 26),
+        BackgroundTransparency = 0.2
+    }):Play()
+    TweenService_UI:Create(_tcStroke, TweenInfo.new(0.15), {
+        Color = Color3.fromRGB(55, 55, 65)
+    }):Play()
+end)
+
+ApplyResponsive()
+ApplyToggleLayout()
+Camera:GetPropertyChangedSignal("ViewportSize"):Connect(function()
+    local newW, newH = calcUISize()
+    if guiVisible and not _animating then
+        TweenService_UI:Create(DropShadowHolder,
+            TweenInfo.new(0.35, Enum.EasingStyle.Quint),
+            {Size = UDim2.new(0, newW, 0, newH)}
+        ):Play()
+        DropShadowHolder.Position = lastUIPosition or DEFAULT_UI_POSITION
+    end
+    ApplyResponsive()
+    ApplyToggleLayout()
+end)
+
+-- Tạo các thành phần UI chính
+AvatarCircle = Instance.new("Frame", MainFrame)
+AvatarCircle.AnchorPoint = Vector2.new(0, 0.5)
+AvatarCircle.Position = UDim2.new(0, 16, 0, 54)
+AvatarCircle.Size = UDim2.new(0, 62, 0, 62)
+AvatarCircle.BackgroundColor3 = Color3.fromRGB(32, 32, 40)
+Instance.new("UICorner", AvatarCircle).CornerRadius = UDim.new(1, 0)
+local AvatarStroke = Instance.new("UIStroke", AvatarCircle)
+AvatarStroke.Color = Color3.fromRGB(200, 200, 200)
+AvatarStroke.Thickness = 2
+
+local HoloGradient = Instance.new("UIGradient", AvatarCircle)
+HoloGradient.Color = ColorSequence.new({
+    ColorSequenceKeypoint.new(0, Color3.fromRGB(32, 32, 40)),
+    ColorSequenceKeypoint.new(0.5, Color3.fromRGB(45, 65, 90)),
+    ColorSequenceKeypoint.new(1, Color3.fromRGB(32, 32, 40))
+})
+HoloGradient.Rotation = 45
+
+AvatarLabel = Instance.new("TextLabel", AvatarCircle)
+AvatarLabel.Size = UDim2.new(1, 0, 1, 0)
+AvatarLabel.BackgroundTransparency = 1
+AvatarLabel.Text = "YN"
+AvatarLabel.TextColor3 = Color3.fromRGB(100, 200, 255)
+AvatarLabel.Font = Enum.Font.GothamBold
+AvatarLabel.TextSize = 26
+
+HubTitle = Instance.new("TextLabel", MainFrame)
+HubTitle.AnchorPoint = Vector2.new(0, 0)
+HubTitle.Position = UDim2.new(0, 92, 0, 20)
+HubTitle.Size = UDim2.new(0, 340, 0, 26)
+HubTitle.BackgroundTransparency = 1
+HubTitle.Text = "Your Name Hub Auto Bounty"
+HubTitle.TextColor3 = Color3.fromRGB(255, 255, 255)
+HubTitle.Font = Enum.Font.GothamBold
+HubTitle.TextSize = 17
+HubTitle.TextXAlignment = Enum.TextXAlignment.Left
+
+HubSub = Instance.new("TextLabel", MainFrame)
+HubSub.AnchorPoint = Vector2.new(0, 0)
+HubSub.Position = UDim2.new(0, 92, 0, 48)
+HubSub.Size = UDim2.new(0.62, 0, 0, 30)
+HubSub.BackgroundTransparency = 1
+HubSub.Text = "Your Name Hub - Auto Farm Bounty. Auto hunt bounty, skip bad targets, hop server when needed."
+HubSub.TextColor3 = Color3.fromRGB(155, 155, 165)
+HubSub.Font = Enum.Font.Gotham
+HubSub.TextSize = 10
+HubSub.TextXAlignment = Enum.TextXAlignment.Left
+HubSub.TextYAlignment = Enum.TextYAlignment.Top
+HubSub.TextWrapped = true
+
+HDivider = Instance.new("Frame", MainFrame)
+HDivider.BackgroundColor3 = Color3.fromRGB(45, 45, 55)
+HDivider.BorderSizePixel = 0
+HDivider.Position = UDim2.new(0, 0, 0, 96)
+HDivider.Size = UDim2.new(1, 0, 0, 1)
+
+StatusDot = Instance.new("Frame", MainFrame)
+StatusDot.Size = UDim2.new(0, 8, 0, 8)
+StatusDot.Position = UDim2.new(0, 92, 0, 80)
+StatusDot.BackgroundColor3 = Color3.fromRGB(0, 220, 100)
+StatusDot.BorderSizePixel = 0
+Instance.new("UICorner", StatusDot).CornerRadius = UDim.new(1, 0)
+
+StatusLbl = Instance.new("TextLabel", MainFrame)
+StatusLbl.Position = UDim2.new(0, 106, 0, 78)
+StatusLbl.Size = UDim2.new(0, 120, 0, 16)
+StatusLbl.BackgroundTransparency = 1
+StatusLbl.Text = "RUNNING"
+StatusLbl.TextColor3 = Color3.fromRGB(0, 220, 100)
+StatusLbl.Font = Enum.Font.GothamBold
+StatusLbl.TextSize = 10
+StatusLbl.TextXAlignment = Enum.TextXAlignment.Left
+
+InfoPanel = Instance.new("Frame", MainFrame)
+InfoPanel.BackgroundColor3 = Color3.fromRGB(28, 28, 34)
+InfoPanel.BorderSizePixel = 0
+InfoPanel.Position = UDim2.new(0, 10, 0, 110)
+InfoPanel.Size = UDim2.new(0, 148, 0, 175)
+Instance.new("UICorner", InfoPanel).CornerRadius = UDim.new(0, 8)
+
+InfoTitle = Instance.new("TextLabel", InfoPanel)
+InfoTitle.BackgroundTransparency = 1
+InfoTitle.Position = UDim2.new(0, 10, 0, 7)
+InfoTitle.Size = UDim2.new(1, -10, 0, 16)
+InfoTitle.Text = "Player Info"
+InfoTitle.TextColor3 = Color3.fromRGB(255, 255, 255)
+InfoTitle.Font = Enum.Font.GothamBold
+InfoTitle.TextSize = 12
+InfoTitle.TextXAlignment = Enum.TextXAlignment.Left
+
+local Icons = {
+    ["coins"]     = "rbxassetid://10709811110",
+    ["clock"]     = "rbxassetid://10709805144",
+    ["heart"]     = "rbxassetid://10723406885",
+    ["shield"]    = "rbxassetid://10734951847",
+    ["star"]      = "rbxassetid://10734966248",
+    ["user"]      = "rbxassetid://10747373176",
+    ["target"]    = "rbxassetid://10734977012",
+    ["ruler"]     = "rbxassetid://10734941018",
+    ["sword"]     = "rbxassetid://10734975486",
+    ["swords"]    = "rbxassetid://10734975692",
+    ["server"]    = "rbxassetid://10734949856",
+    ["trophy"]    = "rbxassetid://10747363809",
+    ["search"]    = "rbxassetid://10734943674",
+    ["flame"]     = "rbxassetid://10723376114",
+    ["cherry"]    = "rbxassetid://10709790875",
+    ["crosshair"] = "rbxassetid://10709818534",
+    ["activity"]  = "rbxassetid://10709752035",
+}
+
+local function MakeInfoRow(parent, yOff, label, color, iconName)
+    local frame = Instance.new("Frame", parent)
+    frame.BackgroundTransparency = 1
+    frame.Position = UDim2.new(0, 10, 0, yOff)
+    frame.Size = UDim2.new(1, -10, 0, 20)
+
+    if iconName and Icons[iconName] then
+        local icon = Instance.new("ImageLabel", frame)
+        icon.BackgroundTransparency = 1
+        icon.Position = UDim2.new(0, 0, 0, 2)
+        icon.Size = UDim2.new(0, 16, 0, 16)
+        icon.Image = Icons[iconName]
+        icon.ImageColor3 = color or Color3.fromRGB(0, 200, 255)
+    end
+
+    local row = Instance.new("TextLabel", frame)
+    row.BackgroundTransparency = 1
+    row.Position = UDim2.new(0, iconName and 20 or 0, 0, 0)
+    row.Size = UDim2.new(1, iconName and -20 or 0, 1, 0)
+    row.Text = label
+    row.TextColor3 = color or Color3.fromRGB(0, 200, 255)
+    row.Font = Enum.Font.GothamBold
+    row.TextSize = 11
+    row.TextXAlignment = Enum.TextXAlignment.Left
+    row.TextYAlignment = Enum.TextYAlignment.Center
+    return row
+end
+
+InfoBounty  = MakeInfoRow(InfoPanel, 28,  "Bounty: --",     Color3.fromRGB(50, 220, 100), "coins")
+InfoRace    = MakeInfoRow(InfoPanel, 52,  "Race: --",       Color3.fromRGB(255, 220, 50), "user")
+InfoLevel   = MakeInfoRow(InfoPanel, 76,  "Level: --",      Color3.fromRGB(255, 255, 255), "star")
+InfoHealth  = MakeInfoRow(InfoPanel, 100, "Health: 100%",    Color3.fromRGB(255, 80, 80), "heart")
+
+InfoDivider = Instance.new("Frame", InfoPanel)
+InfoDivider.BackgroundColor3 = Color3.fromRGB(45, 45, 55)
+InfoDivider.BorderSizePixel = 0
+InfoDivider.Position = UDim2.new(0, 8, 0, 122)
+InfoDivider.Size = UDim2.new(1, -16, 0, 1)
+
+InfoMelee  = MakeInfoRow(InfoPanel, 128, "Ping: --",        Color3.fromRGB(80, 220, 160),  "activity")
+InfoFPS    = MakeInfoRow(InfoPanel, 150, "FPS: --",         Color3.fromRGB(100, 200, 255),  "crosshair")
+InfoKill   = MakeInfoRow(InfoPanel, 172, "Kills: 0",       Color3.fromRGB(255, 100, 80),   "swords")
+
+InfoPanel.Size = UDim2.new(0, 148, 0, 198)
+
+local function MakeCard(parent, x, y, w, h, accentColor, iconName, titleText, valueText)
+    local card = Instance.new("Frame", parent)
+    card.BackgroundColor3 = Color3.fromRGB(28, 28, 34)
+    card.BorderSizePixel = 0
+    card.Position = UDim2.new(0, x, 0, y)
+    card.Size = UDim2.new(0, w, 0, h)
+    Instance.new("UICorner", card).CornerRadius = UDim.new(0, 8)
+
+    local iconLbl = Instance.new("ImageLabel", card)
+    iconLbl.Name = "CardIcon"
+    iconLbl.BackgroundTransparency = 1
+    iconLbl.Position = UDim2.new(0, 10, 0, 8)
+    iconLbl.Size = UDim2.new(0, 20, 0, 20)
+    iconLbl.Image = Icons[iconName] or "rbxassetid://0"
+    iconLbl.ImageColor3 = accentColor
+
+    local titleLbl = Instance.new("TextLabel", card)
+    titleLbl.Name = "CardTitle"
+    titleLbl.BackgroundTransparency = 1
+    titleLbl.Position = UDim2.new(0, 34, 0, 8)
+    titleLbl.Size = UDim2.new(1, -38, 0, 18)
+    titleLbl.Text = titleText
+    titleLbl.TextColor3 = accentColor
+    titleLbl.Font = Enum.Font.GothamBold
+    titleLbl.TextSize = 11
+    titleLbl.TextXAlignment = Enum.TextXAlignment.Left
+
+    local valueLbl = Instance.new("TextLabel", card)
+    valueLbl.Name = "CardValue"
+    valueLbl.BackgroundTransparency = 1
+    valueLbl.Position = UDim2.new(0, 10, 0, 30)
+    valueLbl.Size = UDim2.new(1, -14, 0, 24)
+    valueLbl.Text = valueText
+    valueLbl.TextColor3 = Color3.fromRGB(235, 235, 235)
+    valueLbl.Font = Enum.Font.GothamBold
+    valueLbl.TextSize = 16
+    valueLbl.TextXAlignment = Enum.TextXAlignment.Left
+
+    return card, valueLbl
+end
+
+CX = 168
+CY = 110
+CW = 183
+CH = 60
+GAP = 8
+
+BountyCard, CardBountyVal = MakeCard(MainFrame, CX,        CY,           CW, CH, Color3.fromRGB(50, 210, 100), "coins", "Bounty Earned", "0")
+TimeCard, CardTimeVal   = MakeCard(MainFrame, CX+CW+GAP, CY,           CW, CH, Color3.fromRGB(255, 195, 0),  "clock", "Time Elapsed",  "0H 0M 0S")
+
+TargetInfoCard = Instance.new("Frame", MainFrame)
+TargetInfoCard.BackgroundColor3 = Color3.fromRGB(28, 28, 34)
+TargetInfoCard.BorderSizePixel = 0
+TargetInfoCard.Position = UDim2.new(0, CX, 0, CY+CH+GAP)
+TargetInfoCard.Size = UDim2.new(0, CW*2+GAP, 0, 132)
+Instance.new("UICorner", TargetInfoCard).CornerRadius = UDim.new(0, 8)
+
+local TargetIcon = Instance.new("ImageLabel", TargetInfoCard)
+TargetIcon.Name = "TargetHeaderIcon"
+TargetIcon.BackgroundTransparency = 1
+TargetIcon.Position = UDim2.new(0, 10, 0, 8)
+TargetIcon.Size = UDim2.new(0, 20, 0, 20)
+TargetIcon.Image = Icons["target"]
+TargetIcon.ImageColor3 = Color3.fromRGB(80, 160, 255)
+
+TargetTitle = Instance.new("TextLabel", TargetInfoCard)
+TargetTitle.BackgroundTransparency = 1
+TargetTitle.Position = UDim2.new(0, 34, 0, 8)
+TargetTitle.Size = UDim2.new(1, -38, 0, 18)
+TargetTitle.Text = "Target Info"
+TargetTitle.TextColor3 = Color3.fromRGB(80, 160, 255)
+TargetTitle.Font = Enum.Font.GothamBold
+TargetTitle.TextSize = 11
+TargetTitle.TextXAlignment = Enum.TextXAlignment.Left
+
+TargetNameIco = Instance.new("ImageLabel", TargetInfoCard)
+TargetNameIco.BackgroundTransparency = 1
+TargetNameIco.Position = UDim2.new(0, 10, 0, 32)
+TargetNameIco.Size = UDim2.new(0, 13, 0, 13)
+TargetNameIco.Image = Icons["user"]
+TargetNameIco.ImageColor3 = Color3.fromRGB(100, 200, 255)
+TargetNameIco.Active = false
+TargetName = Instance.new("TextLabel", TargetInfoCard)
+TargetName.BackgroundTransparency = 1
+TargetName.Position = UDim2.new(0, 26, 0, 30)
+TargetName.Size = UDim2.new(0.5, -28, 0, 18)
+TargetName.Text = "Name: --"
+TargetName.TextColor3 = Color3.fromRGB(200, 220, 255)
+TargetName.Font = Enum.Font.GothamBold
+TargetName.TextSize = 10
+TargetName.TextXAlignment = Enum.TextXAlignment.Left
+
+TargetLevelIco = Instance.new("ImageLabel", TargetInfoCard)
+TargetLevelIco.BackgroundTransparency = 1
+TargetLevelIco.Position = UDim2.new(0.5, 2, 0, 32)
+TargetLevelIco.Size = UDim2.new(0, 13, 0, 13)
+TargetLevelIco.Image = Icons["star"]
+TargetLevelIco.ImageColor3 = Color3.fromRGB(255, 210, 0)
+TargetLevelIco.Active = false
+TargetLevel = Instance.new("TextLabel", TargetInfoCard)
+TargetLevel.BackgroundTransparency = 1
+TargetLevel.Position = UDim2.new(0.5, 18, 0, 30)
+TargetLevel.Size = UDim2.new(0.5, -28, 0, 18)
+TargetLevel.Text = "Level: --"
+TargetLevel.TextColor3 = Color3.fromRGB(255, 230, 120)
+TargetLevel.Font = Enum.Font.GothamBold
+TargetLevel.TextSize = 10
+TargetLevel.TextXAlignment = Enum.TextXAlignment.Left
+
+TargetHealthIco = Instance.new("ImageLabel", TargetInfoCard)
+TargetHealthIco.BackgroundTransparency = 1
+TargetHealthIco.Position = UDim2.new(0, 10, 0, 52)
+TargetHealthIco.Size = UDim2.new(0, 13, 0, 13)
+TargetHealthIco.Image = Icons["heart"]
+TargetHealthIco.ImageColor3 = Color3.fromRGB(255, 80, 100)
+TargetHealthIco.Active = false
+TargetHealth = Instance.new("TextLabel", TargetInfoCard)
+TargetHealth.BackgroundTransparency = 1
+TargetHealth.Position = UDim2.new(0, 26, 0, 50)
+TargetHealth.Size = UDim2.new(0.5, -28, 0, 18)
+TargetHealth.Text = "Health: --"
+TargetHealth.TextColor3 = Color3.fromRGB(255, 150, 160)
+TargetHealth.Font = Enum.Font.GothamBold
+TargetHealth.TextSize = 10
+TargetHealth.TextXAlignment = Enum.TextXAlignment.Left
+
+TargetDistanceIco = Instance.new("ImageLabel", TargetInfoCard)
+TargetDistanceIco.BackgroundTransparency = 1
+TargetDistanceIco.Position = UDim2.new(0.5, 2, 0, 52)
+TargetDistanceIco.Size = UDim2.new(0, 13, 0, 13)
+TargetDistanceIco.Image = Icons["ruler"]
+TargetDistanceIco.ImageColor3 = Color3.fromRGB(120, 120, 135)
+TargetDistanceIco.Active = false
+TargetDistance = Instance.new("TextLabel", TargetInfoCard)
+TargetDistance.BackgroundTransparency = 1
+TargetDistance.Position = UDim2.new(0.5, 18, 0, 50)
+TargetDistance.Size = UDim2.new(0.5, -28, 0, 18)
+TargetDistance.Text = "Distance: --"
+TargetDistance.TextColor3 = Color3.fromRGB(180, 180, 200)
+TargetDistance.Font = Enum.Font.GothamBold
+TargetDistance.TextSize = 10
+TargetDistance.TextXAlignment = Enum.TextXAlignment.Left
+
+BotDivider = Instance.new("Frame", MainFrame)
+BotDivider.BackgroundColor3 = Color3.fromRGB(45, 45, 55)
+BotDivider.BorderSizePixel = 0
+BotDivider.Position = UDim2.new(0, 0, 0, 314)
+BotDivider.Size = UDim2.new(1, 0, 0, 1)
+
+ExecIcon = Instance.new("ImageLabel", MainFrame)
+ExecIcon.BackgroundTransparency = 1
+ExecIcon.Position = UDim2.new(0, 12, 0, 318)
+ExecIcon.Size = UDim2.new(0, 14, 0, 14)
+ExecIcon.Image = Icons["activity"]
+ExecIcon.ImageColor3 = Color3.fromRGB(100, 180, 255)
+
+ExecStatusLbl = Instance.new("TextLabel", MainFrame)
+ExecStatusLbl.BackgroundTransparency = 1
+ExecStatusLbl.Position = UDim2.new(0, 34, 0, 318)
+ExecStatusLbl.Size = UDim2.new(0.56, 0, 0, 14)
+ExecStatusLbl.Text = "Executor: Loading..."
+ExecStatusLbl.TextColor3 = Color3.fromRGB(90, 90, 105)
+ExecStatusLbl.Font = Enum.Font.Gotham
+ExecStatusLbl.TextSize = 9
+ExecStatusLbl.TextXAlignment = Enum.TextXAlignment.Left
+
+CreditLbl = Instance.new("TextLabel", MainFrame)
+CreditLbl.BackgroundTransparency = 1
+CreditLbl.Position = UDim2.new(0, 0, 0, 318)
+CreditLbl.Size = UDim2.new(1, -12, 0, 14)
+CreditLbl.Text = "Your Name Hub"
+CreditLbl.TextColor3 = Color3.fromRGB(0, 255, 255)
+CreditLbl.Font = Enum.Font.Gotham
+CreditLbl.TextSize = 10
+CreditLbl.TextXAlignment = Enum.TextXAlignment.Right
+
+local CreditStroke = Instance.new("UIStroke", CreditLbl)
+CreditStroke.Color = Color3.fromRGB(0, 200, 255)
+CreditStroke.Thickness = 0.5
+
+-- Tạo các nút Hop, Skip
+local function MakeBtn(parent, x, y, w, text, bgColor)
+    local btn = Instance.new("TextButton", parent)
+    btn.BackgroundColor3 = bgColor or Color3.fromRGB(30, 30, 40)
+    btn.BorderSizePixel = 0
+    btn.Position = UDim2.new(0, x, 0, y)
+    btn.Size = UDim2.new(0, w, 0, 28)
+    btn.Text = text
+    btn.TextColor3 = Color3.fromRGB(255, 255, 255)
+    btn.Font = Enum.Font.GothamBold
+    btn.TextSize = 11
+    Instance.new("UICorner", btn).CornerRadius = UDim.new(0, 6)
+    return btn
+end
+
+TargetBtnDivider = Instance.new("Frame", TargetInfoCard)
+TargetBtnDivider.BackgroundColor3 = Color3.fromRGB(45, 45, 55)
+TargetBtnDivider.BorderSizePixel = 0
+TargetBtnDivider.Position = UDim2.new(0, 8, 0, 88)
+TargetBtnDivider.Size = UDim2.new(1, -16, 0, 1)
+
+SkipBtn = MakeBtn(TargetInfoCard, 8,      96, (CW*2+GAP)/2-12, "   SKIP PLAYER", Color3.fromRGB(20, 50, 70))
+HopBtn  = MakeBtn(TargetInfoCard, (CW*2+GAP)/2+4, 96, (CW*2+GAP)/2-12, "   HOP SERVER",  Color3.fromRGB(40, 20, 65))
+
+local SkipBtnIcon = Instance.new("ImageLabel", SkipBtn)
+SkipBtnIcon.BackgroundTransparency = 1
+SkipBtnIcon.Position = UDim2.new(0, 8, 0.5, -8)
+SkipBtnIcon.Size = UDim2.new(0, 16, 0, 16)
+SkipBtnIcon.Image = "rbxassetid://10734961809"
+SkipBtnIcon.ImageColor3 = Color3.fromRGB(0, 200, 255)
+SkipBtnIcon.ZIndex = SkipBtn.ZIndex + 1
+SkipBtnIcon.Active = false
+
+local HopBtnIcon = Instance.new("ImageLabel", HopBtn)
+HopBtnIcon.BackgroundTransparency = 1
+HopBtnIcon.Position = UDim2.new(0, 8, 0.5, -8)
+HopBtnIcon.Size = UDim2.new(0, 16, 0, 16)
+HopBtnIcon.Image = "rbxassetid://10734953451"
+HopBtnIcon.ImageColor3 = Color3.fromRGB(180, 100, 255)
+HopBtnIcon.ZIndex = HopBtn.ZIndex + 1
+HopBtnIcon.Active = false
+
+local function AddBtnStroke(btn, color)
+    local s = Instance.new("UIStroke", btn)
+    s.Color = color; s.Thickness = 1.2
+end
+AddBtnStroke(SkipBtn, Color3.fromRGB(0, 160, 255))
+AddBtnStroke(HopBtn,  Color3.fromRGB(140, 60, 240))
+
+ApplyResponsive()
+ApplyToggleLayout()
+
+-- Drag UI
+local dragging, dragInput, dragStart, startPos
+local function update(input)
+    if isMobile() then return end
+    local delta = input.Position - dragStart
+    DropShadowHolder.Position = UDim2.new(
+        startPos.X.Scale, startPos.X.Offset + delta.X,
+        startPos.Y.Scale, startPos.Y.Offset + delta.Y)
+    lastUIPosition = DropShadowHolder.Position
+end
+MainFrame.InputBegan:Connect(function(input)
+    if isMobile() then return end
+    if input.UserInputType == Enum.UserInputType.MouseButton1 then
+        dragging = true; dragStart = input.Position; startPos = DropShadowHolder.Position
+        input.Changed:Connect(function()
+            if input.UserInputState == Enum.UserInputState.End then dragging = false end
+        end)
+    end
+end)
+MainFrame.InputChanged:Connect(function(input)
+    if isMobile() then return end
+    if input.UserInputType == Enum.UserInputType.MouseMovement then
+        dragInput = input end
+end)
+UserInputService.InputChanged:Connect(function(input)
+    if isMobile() then return end
+    if input == dragInput and dragging then update(input) end
+end)
+
+-- Xử lý nút Hop
+HopBtn.MouseButton1Click:Connect(function()
+    if hopserver then
+        return
+    end
+    HopBtn.Text = "   HOPPING..."
+    setHopServer(true)
+    stopbypass = true
+    SafeHop()
+    task.spawn(function()
+        while hopserver do
+            task.wait(0.2)
+        end
+        HopBtn.Text = "   HOP SERVER"
+    end)
+end)
+
+-- Xử lý nút Skip
+local _skipBtnCooldown = false
+SkipBtn.MouseButton1Click:Connect(function()
+    if _skipBtnCooldown then return end
+    _skipBtnCooldown = true
+    SkipBtn.Text = "   SKIPPING..."
+    if SkipPlayer then SkipPlayer() end
+    task.delay(1, function()
+        SkipBtn.Text = "   SKIP PLAYER"
+        _skipBtnCooldown = false
+    end)
+end)
